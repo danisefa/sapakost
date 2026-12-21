@@ -1,0 +1,15 @@
+# SapaKost webhook on Render's free tier (no card, no Twilio upgrade).
+# Render injects PORT; server.js already listens on process.env.PORT.
+# Free web services sleep after ~15 min idle — open /health once before
+# the demo call so the first Twilio webhook is not a cold start.
+services:
+  - type: web
+    name: sapakost
+    runtime: node
+    plan: free
+    buildCommand: "true" # zero dependencies, nothing to install
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "20"

@@ -1,0 +1,1 @@
+{"description":"SapaKost — bilingual ID/EN voice agent for kost rooms (Twilio Voice AI hackathon, Track 1). Zero dependencies.","engines":{"node":">=18"},"license":"MIT","main":"server.js","name":"sapakost","private":true,"scripts":{"call":"node scripts/call-me.js","start":"node server.js","test":"node test/dialogue.test.js"},"version":"1.0.0"}
