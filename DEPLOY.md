@@ -5,23 +5,26 @@ voice), promo $25 dilewati keputusan user 21 Des 2026. Deadline submit
 26 Jan 2027 08:00 WIB. Semua langkah di bawah memakai kredit trial —
 tidak ada kartu, tidak ada pembayaran.
 
-## Jalur GRATIS (utama, terverifikasi 21 Des 2026): Render + outbound call
+## Jalur GRATIS (utama): Vercel serverless + outbound call
 
-Twilio Limited trial ternyata memblokir Functions dan pembelian nomor
-di balik upgrade + kartu ("Upgrade your account for full access",
-"Buy A Number is not available on Trial" — dicek langsung di Console
-21 Des 2026). Jalur A di bawah karena itu TIDAK bisa dipakai tanpa
-upgrade. Penggantinya tetap Twilio Voice asli, tanpa kartu:
+Twilio Limited trial memblokir Functions dan pembelian nomor di balik
+upgrade + kartu, dan Render ternyata juga meminta kartu verifikasi
+(dicek 21 Des 2026) — keduanya tidak dipakai. Penggantinya tetap
+Twilio Voice asli, hosting webhook di Vercel Hobby (gratis, tanpa
+kartu), adapter di `api/voice.js` + `api/respond.js` + `api/health.js`
+(serverless CommonJS, reuse `lib/dialogue.js`, body form-urlencoded
+Twilio dibaca raw dengan `bodyParser:false`, balas TwiML `text/xml`).
+`vercel.json` me-rewrite `/voice` `/respond` `/health` ke `/api/*`
+supaya URL webhook sama seperti jalur server biasa, dan Gather action
+di TwiML menunjuk `https://<host>/respond?s=<state>`.
 
-1. **Hosting webhook gratis (Render):** buat akun di render.com
-   (login GitHub danisefa), push folder ini ke repo GitHub publik,
-   lalu Render → **New → Blueprint** → pilih repo itu. `render.yaml`
-   membuat web service free `sapakost` (zero-dependency,
-   `npm start`, PORT dari Render). URL hasil:
-   `https://sapakost-<id>.onrender.com` — buka `/health` (harus `ok`)
-   dan `/voice` (harus XML sapaan) untuk verifikasi.
-   - Free tier tidur setelah ~15 menit idle: buka `/health` sekali
-     sebelum tes/demo supaya webhook pertama tidak cold-start.
+1. **Deploy Vercel:** vercel.com → login GitHub danisefa → **Add New →
+   Project** → import repo publik `danisefa/sapakost` → framework
+   preset **Other**, root directory `./`, tanpa build command, tanpa
+   env var → **Deploy**. URL hasil `https://sapakost-<id>.vercel.app`
+   — verifikasi `/health` = `ok` dan POST `/voice` = XML sapaan
+   bilingual. Hobby tier tidak tidur seperti Render free, jadi tidak
+   ada cold-start tidur; fungsi tetap cold-start ringan saja.
 2. **Verifikasi nomor HP (Verified Caller ID):** Twilio Console →
    **Phone Numbers → Manage → Verified Caller IDs → Add a new Caller
    ID** → masukkan nomor HP format +62… → Twilio menelepon/mengirim
@@ -35,7 +38,7 @@ upgrade. Penggantinya tetap Twilio Voice asli, tanpa kartu:
    TWILIO_AUTH_TOKEN=<dari Console> \
    FROM_NUMBER=<nomor trial / Verified Caller ID, +1…> \
    TO_NUMBER=+62<nomor HP terverifikasi> \
-   WEBHOOK_URL=https://sapakost-<id>.onrender.com/voice \
+   WEBHOOK_URL=https://sapakost-<id>.vercel.app/voice \
    node scripts/call-me.js
    ```
    HP berdering (pesan trial Twilio di awal itu normal) → sapaan
@@ -44,6 +47,20 @@ upgrade. Penggantinya tetap Twilio Voice asli, tanpa kartu:
    "book a premium room". Rekam untuk demo video.
 4. Bila Gather tidak menangkap suara: Console → **Monitor → Logs →
    Calls** cek SpeechResult; bicara setelah sapaan selesai.
+5. Uji handler lokal tanpa deploy: `node test/vercel.test.js`
+   (mock req/res: health, sapaan, booking ID penuh sampai kode,
+   jalur English).
+
+## Cadangan hosting: Render (minta kartu verifikasi — dilewati)
+
+`render.yaml` tetap ada. Render meminta kartu untuk verifikasi akun
+baru (21 Des 2026), jadi jalur ini hanya bila user sendiri bersedia
+memasukkan kartu; bukan jalur utama dan tidak ada yang di-charge
+selama free tier. Langkahnya: render.com login GitHub danisefa →
+**New → Blueprint** → repo `danisefa/sapakost` → URL
+`https://sapakost-<id>.onrender.com`, cek `/health` + `/voice`.
+Free tier tidur ~15 menit idle — buka `/health` sebelum demo.
+WEBHOOK_URL tinggal diganti host-nya, sisanya sama.
 
 ## Jalur A (terblokir trial): Twilio Functions — butuh upgrade
 
